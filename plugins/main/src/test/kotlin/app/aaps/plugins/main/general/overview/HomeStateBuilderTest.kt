@@ -102,4 +102,25 @@ class HomeStateBuilderTest : TestBaseWithProfile() {
         assertThat(muchLater.delta).isEmpty()
         assertThat(muchLater.trendArrow).isEmpty()
     }
+
+    @Test fun `freshness ends exactly nine minutes after the reading`() {
+        sensorHistory(reading(6 * 60_000L, 110.0, 1), reading(60_000L, 120.0, 2, TrendArrow.FORTY_FIVE_UP))
+        val shown = builder.build(now)
+        val readingTime = now - 60_000L
+
+        assertThat(builder.aged(shown, readingTime + 9 * 60_000L - 1).bgStale).isFalse()
+        assertThat(builder.aged(shown, readingTime + 9 * 60_000L).bgStale).isTrue()
+    }
+
+    @Test fun `ageing never makes a stale or missing reading fresh`() {
+        sensorHistory()
+        whenever(persistenceLayer.getLastGlucoseValue()).thenReturn(reading(20 * 60_000L, 120.0, 1))
+        val stale = builder.build(now)
+        // Even with the clock moved back to when the reading was taken.
+        assertThat(builder.aged(stale, now - 20 * 60_000L).bgStale).isTrue()
+
+        whenever(persistenceLayer.getLastGlucoseValue()).thenReturn(null)
+        val none = builder.build(now)
+        assertThat(builder.aged(none, now)).isEqualTo(none)
+    }
 }

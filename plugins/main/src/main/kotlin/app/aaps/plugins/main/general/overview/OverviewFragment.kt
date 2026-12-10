@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
+import android.os.SystemClock
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -237,8 +238,11 @@ class OverviewFragment : DaggerFragment(), DrawsToBottomEdge {
             HomeUiState()
         }
         main.post {
-            // The range selector is UI state and may have moved while this state was being built.
-            if (view != null) homeState.value = state.copy(graphRangeHours = chartRangeHours.value)
+            if (view == null) return@post
+            // A refresh that started before the app went to the background can land after it returns;
+            // age it so its reading cannot read as fresh. The range selector is UI state and may have
+            // moved while this state was being built.
+            homeState.value = homeStateBuilder.aged(state, dateUtil.now()).copy(graphRangeHours = chartRangeHours.value)
         }
     }
 
@@ -385,21 +389,32 @@ class OverviewFragment : DaggerFragment(), DrawsToBottomEdge {
 }
 
 /**
- * A background thread that runs one refresh at a time. A request made while one is pending replaces it,
- * so a burst of events costs one refresh.
+ * A background thread that runs one refresh at a time. Requests made while one is pending collapse
+ * into it, keeping the earliest deadline, so a burst of events costs one refresh and never postpones
+ * an immediate one. Called from the main thread and from event publishers' threads.
  */
-private class RefreshWorker(name: String, refresh: () -> Unit) {
+private class RefreshWorker(name: String, private val refresh: () -> Unit) {
 
     private val thread = HandlerThread(name).also { it.start() }
     private val handler = Handler(thread.looper)
-    private val task = Runnable(refresh)
-
-    fun request(delayMs: Long) {
-        handler.removeCallbacks(task)
-        handler.postDelayed(task, delayMs)
+    private var due: Long? = null // uptime the pending refresh runs at; null when none is pending
+    private val task = Runnable {
+        synchronized(this) { due = null }
+        refresh()
     }
 
-    fun cancel() = handler.removeCallbacks(task)
+    @Synchronized fun request(delayMs: Long) {
+        val at = SystemClock.uptimeMillis() + delayMs
+        if (due?.let { it <= at } == true) return
+        handler.removeCallbacks(task)
+        handler.postAtTime(task, at)
+        due = at
+    }
+
+    @Synchronized fun cancel() {
+        handler.removeCallbacks(task)
+        due = null
+    }
 
     fun quit() {
         cancel()
