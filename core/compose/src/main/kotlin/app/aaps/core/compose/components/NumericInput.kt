@@ -66,9 +66,7 @@ fun NumericInput(
     val colors = AapsTheme.colors
     val publish by rememberUpdatedState(onValue)
     val validityChanged by rememberUpdatedState(onValidityChange)
-    // The field's own value, selection included, is the draft. Text not typed here (a step, an external
-    // value, a reformat) is replaced with the cursor after it: a prefilled number is usually replaced, so
-    // backspace clears it and typing appends rather than prefixing digits.
+    // The draft, with its cursor. Text set by anything but typing gets the cursor at its end.
     var field by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(cursorAtEnd(formatNumeric(value, spec.decimals))) }
     val text = field.text
     var observedValue by rememberSaveable { mutableStateOf(value) }
@@ -170,8 +168,7 @@ fun NumericInput(
                             .width(valueWidth)
                             .alignByBaseline()
                             .focusRequester(focus)
-                            // Gaining focus from a tap on the fill would otherwise leave the cursor at the
-                            // start; a tap on the digits themselves still places it where tapped afterwards.
+                            // A tap on the digits still moves the cursor after this.
                             .onFocusChanged { if (it.isFocused) field = cursorAtEnd(field.text) }
                             .semantics {
                                 contentDescription = name

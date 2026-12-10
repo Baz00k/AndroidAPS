@@ -174,12 +174,11 @@ class NumericInputTest {
         val field = compose.onNodeWithContentDescription("Insulin")
         val entry = field.fetchSemanticsNode().boundsInRoot
         val dp = compose.density.density
-        // Focus through the fill beside the digits: typing extends the number instead of prefixing it.
+        // Tap the fill beside the digits, not the digits.
         compose.onRoot().performTouchInput { click(Offset(plus.left - 24 * dp, entry.center.y)) }
         field.assertIsFocused()
         field.performTextInput("5")
         field.assertTextEquals("2.55")
-        // A stepped value replaces the text; the cursor follows it to the end.
         field.performTextReplacement("4")
         compose.onNodeWithContentDescription("Add 0.5 U Insulin").performClick()
         field.assertTextEquals("4.5")
