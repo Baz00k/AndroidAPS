@@ -122,11 +122,6 @@ class CalculationWorkflowImpl @Inject constructor(
             .enqueue()
     }
 
-    override fun runGraphsOnly(iobCobCalculator: IobCobCalculator, overviewData: OverviewData) {
-        aapsLogger.debug(LTag.WORKER, "Rebuilding chart data after UI became visible")
-        enqueueChartRebuild(iobCobCalculator, overviewData)
-    }
-
     override fun runOnScaleChanged(iobCobCalculator: IobCobCalculator, overviewData: OverviewData) {
         enqueueChartRebuild(iobCobCalculator, overviewData)
     }

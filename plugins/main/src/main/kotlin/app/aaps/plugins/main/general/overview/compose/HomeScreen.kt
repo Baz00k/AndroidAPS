@@ -130,7 +130,8 @@ private fun HeroCard(state: HomeUiState, actions: HomeActions, onCobClick: () ->
                         append(state.loopStateLabel.ifBlank { "Loop" })
                         if (state.loopSubLabel.isNotBlank()) append("  ${state.loopSubLabel}")
                     },
-                    dotColor = state.loopTone?.color() ?: colors.inRange,
+                    // No tone means no loop state has been read: neutral, never the in-range green.
+                    dotColor = state.loopTone?.color() ?: colors.textTertiary,
                     glow = state.looping,
                     labelColor = colors.textPrimary,
                     onClick = actions.onLoop

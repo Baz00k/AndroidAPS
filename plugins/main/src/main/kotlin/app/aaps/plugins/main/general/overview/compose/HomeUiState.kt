@@ -6,7 +6,7 @@ import app.aaps.core.compose.theme.AapsTone
 /**
  * Presentation state for the redesigned Home (Overview) screen. Pure display data — no View
  * references, no domain objects — mapped from the existing Overview providers in
- * `OverviewFragment.buildHomeState()`.
+ * [app.aaps.plugins.main.general.overview.HomeStateBuilder].
  *
  * Status is carried as an [AapsTone] — the *meaning* — not a resolved [androidx.compose.ui.graphics.Color]:
  * the fragment runs outside composition and cannot read the theme, and baking a literal here would
@@ -30,6 +30,7 @@ data class HomeUiState(
     val trendArrow: String = "",           // unicode arrow
     val delta: String = "",
     val timeAgo: String = "",
+    val bgTimestamp: Long? = null,         // when the shown reading was taken
 
     // Eventual (bound to APSResult.eventualBG; blank = hide, e.g. open loop / no run yet)
     val eventualBg: String = "",
