@@ -10,7 +10,7 @@ data class SensorGlucose(
     val deltaMgdl: Double? = null,
     val trend: TrendArrow? = null
 ) {
-    fun isFresh(now: Long): Boolean = reading?.timestamp?.let { it <= now && it > now - 9 * 60_000L } == true
+    fun isFresh(now: Long): Boolean = reading?.timestamp?.let { isFresh(it, now) } == true
 
     /** The reading when it is fresh enough to act on; null when it is missing or old. */
     fun freshReading(now: Long): GV? = reading?.takeIf { isFresh(now) }
@@ -19,6 +19,9 @@ data class SensorGlucose(
         if (isFresh(now)) trend?.takeUnless { it == TrendArrow.NONE }?.symbol.orEmpty() else ""
 
     companion object {
+        /** Whether a reading taken at [timestamp] is fresh enough to act on at [now]. */
+        fun isFresh(timestamp: Long, now: Long): Boolean = timestamp <= now && timestamp > now - 9 * 60_000L
+
         /** Prefer the later-inserted database record when sensor sources share a timestamp. */
         fun sensorReadings(readings: List<GV>, now: Long): List<GV> = readings
             // Match the existing glucose-history query's lower bound; this is not a dosing limit.

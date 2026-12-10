@@ -54,13 +54,4 @@ interface CalculationWorkflow {
      * Reload the chart after the displayed range changed
      */
     fun runOnScaleChanged(iobCobCalculator: IobCobCalculator, overviewData: OverviewData)
-
-    /**
-     * Reload the chart data without touching IOB/COB or invoking the loop.
-     *
-     * [runCalculation] skips the presentation path while no AAPS screen is visible, so the readings are
-     * stale whenever the overview comes back. Call this from onResume to catch up; nothing in it can
-     * affect dosing.
-     */
-    fun runGraphsOnly(iobCobCalculator: IobCobCalculator, overviewData: OverviewData)
 }
