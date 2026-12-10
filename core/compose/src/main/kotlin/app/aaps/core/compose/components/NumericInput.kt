@@ -68,7 +68,6 @@ fun NumericInput(
     val validityChanged by rememberUpdatedState(onValidityChange)
     // The draft, with its cursor. Text set by anything but typing gets the cursor at its end.
     var field by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(cursorAtEnd(formatNumeric(value, spec.decimals))) }
-    val text = field.text
     var observedValue by rememberSaveable { mutableStateOf(value) }
     var observedDecimals by rememberSaveable { mutableStateOf(spec.decimals) }
     // Synchronous reconciliation: no frame where changed bounds/external data use old validity.
@@ -78,9 +77,11 @@ fun NumericInput(
     }
     if (observedDecimals != spec.decimals) {
         // Reformat a committed value, but never erase an incomplete draft on a configuration change.
-        if (spec.validate(text).value == value) field = cursorAtEnd(formatNumeric(value, spec.decimals))
+        if (spec.validate(field.text).value == value) field = cursorAtEnd(formatNumeric(value, spec.decimals))
         observedDecimals = spec.decimals
     }
+    // Read after reconciliation: the old draft must not be validated or published against a new value.
+    val text = field.text
     val validation = spec.validate(text)
     val current = validation.value
     SideEffect {
@@ -102,7 +103,7 @@ fun NumericInput(
             draft.commit(spec, publish)
         }
     }
-    fun step(increase: Boolean) = NumericDraft(text).stepped(spec, increase)?.let { field = cursorAtEnd(it.text); edit(it) }
+    fun step(increase: Boolean) = NumericDraft(field.text).stepped(spec, increase)?.let { field = cursorAtEnd(it.text); edit(it) }
     val issue = when (validation.error) {
         NumericError.INCOMPLETE -> stringResource(R.string.compose_numeric_incomplete)
         NumericError.NUMBER -> stringResource(R.string.compose_numeric_invalid)
@@ -156,7 +157,8 @@ fun NumericInput(
                     val valueWidth = with(LocalDensity.current) { measurer.measure(text, valueStyle).size.width.toDp() } + 2.dp
                     BasicTextField(
                         value = field,
-                        onValueChange = { field = it; edit(NumericDraft(it.text)) },
+                        // Cursor and composition changes alone are not edits.
+                        onValueChange = { val edited = it.text != field.text; field = it; if (edited) edit(NumericDraft(it.text)) },
                         singleLine = true,
                         textStyle = valueStyle,
                         cursorBrush = SolidColor(colors.accent),
