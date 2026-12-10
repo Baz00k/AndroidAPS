@@ -25,6 +25,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
@@ -160,5 +161,30 @@ class NumericInputTest {
         // Tapping the fill beside the digits still lands in the field.
         compose.onRoot().performTouchInput { click(Offset(plus.left - 24 * dp, entry.center.y)) }
         field.assertIsFocused()
+    }
+
+    @Test fun focusingAPrefilledValuePutsTheCursorAfterIt() {
+        var value by mutableStateOf(2.5)
+        compose.setContent {
+            AapsTheme { Column(Modifier.width(360.dp)) {
+                NumericInput(value, { value = it }, NumericSpec(0.0, 100.0, 0.5, 1), "U", "Insulin")
+            } }
+        }
+        val plus = compose.onNodeWithContentDescription("Add 0.5 U Insulin").fetchSemanticsNode().boundsInRoot
+        val field = compose.onNodeWithContentDescription("Insulin")
+        val entry = field.fetchSemanticsNode().boundsInRoot
+        val dp = compose.density.density
+        // Focus through the fill beside the digits: typing extends the number instead of prefixing it.
+        compose.onRoot().performTouchInput { click(Offset(plus.left - 24 * dp, entry.center.y)) }
+        field.assertIsFocused()
+        field.performTextInput("5")
+        field.assertTextEquals("2.55")
+        // A stepped value replaces the text; the cursor follows it to the end.
+        field.performTextReplacement("4")
+        compose.onNodeWithContentDescription("Add 0.5 U Insulin").performClick()
+        field.assertTextEquals("4.5")
+        field.performTextInput("2")
+        field.assertTextEquals("4.52")
+        compose.runOnIdle { assertThat(value).isEqualTo(4.52) }
     }
 }
