@@ -174,7 +174,6 @@ class WizardDialog : DaggerBottomSheetFragment() {
             scaledPercent = preferences.get(IntKey.OverviewBolusPercentage).takeIf { it != 100 },
             appliedAdjustment = w.appliedAdjustment,
             adjustmentStep = bolusStep,
-            adjustmentMax = constraintChecker.getMaxBolusAllowed().value(),
             adjustmentDecimals = if (bolusStep < 0.1) 2 else 1,
             outcome = outcome(w, carbs),
             advisorAvailable = w.bolusAdvisorApplies(),

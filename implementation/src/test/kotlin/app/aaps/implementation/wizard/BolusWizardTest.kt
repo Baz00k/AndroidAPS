@@ -292,14 +292,42 @@ class BolusWizardTest : TestBaseWithProfile() {
     }
 
     @Test
-    fun `an adjustment does not create a dose from a zero calculation`() {
+    fun `a positive adjustment gives a dose when the calculation is zero`() {
         // 112 mg/dL is 0.04 U, which rounds to zero at the 0.1 U pump step.
         for (bg in listOf(100.0, 112.0)) {
             val wizard = wizard(bgMgdl = bg, carbs = 0, adjustment = 1.0)
 
-            assertThat(wizard.insulinAfterConstraints).isEqualTo(0.0)
-            assertThat(wizard.createBolusCalculatorResult().otherCorrection).isEqualTo(0.0)
+            assertThat(wizard.insulinAfterConstraints).isWithin(0.01).of(1.0)
+            assertThat(wizard.createBolusCalculatorResult().otherCorrection).isWithin(0.01).of(1.0)
         }
+    }
+
+    @Test
+    fun `a positive adjustment applies on top of zero when active insulin exceeds the need`() {
+        // 60 mg/dL below target needs -0.8 U: no dose, and an 8 g carb equivalent.
+        val base = wizard(bgMgdl = 60.0, carbs = 0)
+        val adjusted = wizard(bgMgdl = 60.0, carbs = 0, adjustment = 1.0)
+
+        assertThat(base.insulinAfterConstraints).isEqualTo(0.0)
+        assertThat(adjusted.insulinAfterConstraints).isWithin(0.01).of(1.0)
+        assertThat(adjusted.carbsEquivalent).isWithin(0.5).of(base.carbsEquivalent)
+    }
+
+    @Test
+    fun `a negative adjustment does nothing when the calculation is zero`() {
+        val base = wizard(bgMgdl = 60.0, carbs = 0)
+        val adjusted = wizard(bgMgdl = 60.0, carbs = 0, adjustment = -1.0)
+
+        assertThat(adjusted.insulinAfterConstraints).isEqualTo(0.0)
+        assertThat(adjusted.appliedAdjustment).isEqualTo(0.0)
+        assertThat(adjusted.carbsEquivalent).isWithin(0.01).of(base.carbsEquivalent)
+    }
+
+    @Test
+    fun `max bolus caps a dose made only of an adjustment`() {
+        val wizard = wizard(bgMgdl = 110.0, carbs = 0, adjustment = 5.0, maxBolus = 3.0)
+
+        assertThat(wizard.insulinAfterConstraints).isWithin(0.01).of(3.0)
     }
 
     @Test
