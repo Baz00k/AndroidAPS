@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -34,7 +35,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import app.aaps.core.compose.R
@@ -63,19 +66,22 @@ fun NumericInput(
     val colors = AapsTheme.colors
     val publish by rememberUpdatedState(onValue)
     val validityChanged by rememberUpdatedState(onValidityChange)
-    var text by rememberSaveable { mutableStateOf(formatNumeric(value, spec.decimals)) }
+    // The draft, with its cursor. Text set by anything but typing gets the cursor at its end.
+    var field by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(cursorAtEnd(formatNumeric(value, spec.decimals))) }
     var observedValue by rememberSaveable { mutableStateOf(value) }
     var observedDecimals by rememberSaveable { mutableStateOf(spec.decimals) }
     // Synchronous reconciliation: no frame where changed bounds/external data use old validity.
     if (value != observedValue && !(value.isNaN() && observedValue.isNaN())) {
-        text = formatNumeric(value, spec.decimals)
+        field = cursorAtEnd(formatNumeric(value, spec.decimals))
         observedValue = value
     }
     if (observedDecimals != spec.decimals) {
         // Reformat a committed value, but never erase an incomplete draft on a configuration change.
-        if (spec.validate(text).value == value) text = formatNumeric(value, spec.decimals)
+        if (spec.validate(field.text).value == value) field = cursorAtEnd(formatNumeric(value, spec.decimals))
         observedDecimals = spec.decimals
     }
+    // Read after reconciliation: the old draft must not be validated or published against a new value.
+    val text = field.text
     val validation = spec.validate(text)
     val current = validation.value
     SideEffect {
@@ -89,7 +95,6 @@ fun NumericInput(
         onPrecisionInsufficient(spec.precisionInsufficient)
     }
     fun edit(draft: NumericDraft) {
-        text = draft.text
         val valid = draft.validated(spec)
         validityChanged(valid != null)
         if (valid != null) {
@@ -98,6 +103,7 @@ fun NumericInput(
             draft.commit(spec, publish)
         }
     }
+    fun step(increase: Boolean) = NumericDraft(field.text).stepped(spec, increase)?.let { field = cursorAtEnd(it.text); edit(it) }
     val issue = when (validation.error) {
         NumericError.INCOMPLETE -> stringResource(R.string.compose_numeric_incomplete)
         NumericError.NUMBER -> stringResource(R.string.compose_numeric_invalid)
@@ -118,8 +124,8 @@ fun NumericInput(
         StepperRow(
             decreaseLabel = stringResource(R.string.compose_numeric_subtract, formatNumeric(spec.step, spec.decimals), unit, name),
             increaseLabel = stringResource(R.string.compose_numeric_add, formatNumeric(spec.step, spec.decimals), unit, name),
-            onDecrease = { NumericDraft(text).stepped(spec, false)?.let(::edit) },
-            onIncrease = { NumericDraft(text).stepped(spec, true)?.let(::edit) },
+            onDecrease = { step(false) },
+            onIncrease = { step(true) },
             // Enabled exactly when pressing would change the text, so a value typed past a bound can still
             // be brought back with the button that points toward the range.
             decreaseEnabled = spec.stepFrom(text, false) != null,
@@ -150,8 +156,9 @@ fun NumericInput(
                     // than displacing the separately measured unit.
                     val valueWidth = with(LocalDensity.current) { measurer.measure(text, valueStyle).size.width.toDp() } + 2.dp
                     BasicTextField(
-                        value = text,
-                        onValueChange = { edit(NumericDraft(it)) },
+                        value = field,
+                        // Cursor and composition changes alone are not edits.
+                        onValueChange = { val edited = it.text != field.text; field = it; if (edited) edit(NumericDraft(it.text)) },
                         singleLine = true,
                         textStyle = valueStyle,
                         cursorBrush = SolidColor(colors.accent),
@@ -163,6 +170,8 @@ fun NumericInput(
                             .width(valueWidth)
                             .alignByBaseline()
                             .focusRequester(focus)
+                            // A tap on the digits still moves the cursor after this.
+                            .onFocusChanged { if (it.isFocused) field = cursorAtEnd(field.text) }
                             .semantics {
                                 contentDescription = name
                                 issue?.let { error(it) }
@@ -184,3 +193,5 @@ fun NumericInput(
         )
     }
 }
+
+private fun cursorAtEnd(text: String) = TextFieldValue(text, TextRange(text.length))
