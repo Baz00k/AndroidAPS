@@ -291,8 +291,8 @@ class BolusWizard @Inject constructor(
 
         val bolusStep = activePlugin.activePump.pumpDescription.bolusStep
         val calculatedBeforeAdjustment = Round.roundTo(calculatedTotalInsulin, bolusStep)
-        // The adjustment refines a calculated dose; it never creates one from zero.
-        val requestedAdjustment = if (calculatedBeforeAdjustment > 0.0) adjustment else 0.0
+        // A positive adjustment also applies to a zero dose; a negative one has nothing to reduce there.
+        val requestedAdjustment = if (calculatedBeforeAdjustment > 0.0 || adjustment > 0.0) adjustment else 0.0
         calculatedTotalInsulin = Round.roundTo(calculatedBeforeAdjustment + requestedAdjustment, bolusStep)
         appliedAdjustment = Round.roundTo(calculatedTotalInsulin - calculatedBeforeAdjustment, bolusStep)
         if (calculatedTotalInsulin < 0.0) {

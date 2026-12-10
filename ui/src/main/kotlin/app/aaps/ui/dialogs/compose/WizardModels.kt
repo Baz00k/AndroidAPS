@@ -113,8 +113,6 @@ data class WizardResult(
     val appliedAdjustment: Double = 0.0,
     /** The pump's bolus step. */
     val adjustmentStep: Double = 0.1,
-    /** Max bolus; the adjustment is limited to ±this. */
-    val adjustmentMax: Double = 0.0,
     val adjustmentDecimals: Int = 1,
     val outcome: CalculatorOutcome = CalculatorOutcome(),
     val advisorAvailable: Boolean = false,
@@ -136,11 +134,10 @@ data class WizardResult(
     val bgCorrectionAvailable: Boolean get() = glucoseSource == GlucoseSource.SENSOR || glucoseSource == GlucoseSource.MANUAL
     val trendAvailable: Boolean get() = glucoseSource == GlucoseSource.SENSOR
     val cobAvailable: Boolean get() = cob != null
-
-    /** A valid nonzero adjustment that did not reach the total because there was no dose to adjust. */
-    fun adjustmentIgnored(adjustment: Double): Boolean =
-        adjustment != 0.0 && appliedAdjustment == 0.0 && isWholeStep(adjustment, adjustmentStep)
 }
+
+/** Input bound for the adjustment, ±U. Max bolus caps the resulting dose, not the adjustment. */
+const val ADJUSTMENT_ENTRY_MAX_U = 100.0
 
 /** True when [value] is a whole number of [step]s; decimal arithmetic, so 0.3 is three 0.1 steps. */
 fun isWholeStep(value: Double, step: Double): Boolean {

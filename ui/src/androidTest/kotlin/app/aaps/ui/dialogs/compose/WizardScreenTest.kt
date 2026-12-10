@@ -100,7 +100,6 @@ class WizardScreenTest {
                                 available = true,
                                 appliedAdjustment = it.adjustment,
                                 adjustmentStep = 0.1,
-                                adjustmentMax = 10.0,
                                 adjustmentDecimals = 1,
                                 advisorAvailable = it.carbs > 0,
                                 outcome = CalculatorOutcome(insulin = 1.0, carbs = it.carbs)

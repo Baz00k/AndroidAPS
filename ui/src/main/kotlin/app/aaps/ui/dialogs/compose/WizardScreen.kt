@@ -106,7 +106,7 @@ fun WizardScreen(
     }
     val result = remember(inputs, refresh) { compute(inputs) }
     val manualBgValid = inputs.manualBg?.let { it.isFinite() && it in result.bgEntryMin..result.bgEntryMax } ?: true
-    val adjustmentInRange = inputs.adjustment in -result.adjustmentMax..result.adjustmentMax
+    val adjustmentInRange = inputs.adjustment in -ADJUSTMENT_ENTRY_MAX_U..ADJUSTMENT_ENTRY_MAX_U
     val adjustmentWholeStep = isWholeStep(inputs.adjustment, result.adjustmentStep)
     val draftsValid = savedInputsValid && manualBgValid && carbsValid && glucoseValid && adjustmentValid &&
         adjustmentInRange && adjustmentWholeStep && (inputs.eatLater || absorptionValid)
@@ -199,12 +199,8 @@ private fun InputCards(
             if (result.superBolusAvailable)
                 FactorRow("Superbolus", null, result.superBolusInsulin, colors, on = inputs.useSuperBolus, onToggle = { onInputs(inputs.copy(useSuperBolus = it)) })
             result.scaledPercent?.let { FactorRow("Scaled", null, "$it%", colors) }
-            if (inputs.adjustment != 0.0)
-                FactorRow(
-                    "Adjustment",
-                    if (result.adjustmentIgnored(inputs.adjustment)) "Not applied: no dose to adjust" else null,
-                    adjustmentContribution(inputs, result), colors
-                )
+            if (result.appliedAdjustment != 0.0)
+                FactorRow("Adjustment", null, adjustmentContribution(result), colors)
         }
     }
 }
@@ -425,7 +421,7 @@ private fun AdjustmentCard(
             value = inputs.adjustment,
             onValue = { onInputs(inputs.copy(adjustment = it)) },
             step = result.adjustmentStep,
-            min = -result.adjustmentMax, max = result.adjustmentMax,
+            min = -ADJUSTMENT_ENTRY_MAX_U, max = ADJUSTMENT_ENTRY_MAX_U,
             decimals = result.adjustmentDecimals, unit = "U", name = "of dose adjustment",
             zeroLabel = "None", onValidityChange = onValidity
         )
@@ -434,13 +430,8 @@ private fun AdjustmentCard(
     }
 }
 
-/** The applied adjustment, with the entered one in parentheses when clamping changed it. */
-private fun adjustmentContribution(inputs: WizardInputs, result: WizardResult): String {
-    val entered = signedUnits(inputs.adjustment, result.adjustmentDecimals)
-    if (result.adjustmentIgnored(inputs.adjustment)) return entered
-    val applied = signedUnits(result.appliedAdjustment, result.adjustmentDecimals)
-    return if (applied == entered) entered else "$applied (entered $entered)"
-}
+private fun adjustmentContribution(result: WizardResult): String =
+    signedUnits(result.appliedAdjustment, result.adjustmentDecimals)
 
 @Composable
 private fun MealDetailLabel(text: String) =
@@ -487,12 +478,8 @@ private fun ReviewContent(inputs: WizardInputs, result: WizardResult, baseline: 
                 BreakdownRow("Active insulin", result.iobInsulin, colors, iob = true, changed = baseline.iobInsulin != result.iobInsulin)
             if (result.superBolusAvailable && inputs.useSuperBolus) BreakdownRow("Superbolus", result.superBolusInsulin, colors)
             result.scaledPercent?.let { BreakdownRow("Scaled", "$it%", colors) }
-            if (inputs.adjustment != 0.0)
-                BreakdownRow(
-                    if (result.adjustmentIgnored(inputs.adjustment)) "Adjustment (not applied)" else "Adjustment",
-                    adjustmentContribution(inputs, result), colors,
-                    changed = baseline.appliedAdjustment != result.appliedAdjustment
-                )
+            if (result.appliedAdjustment != 0.0)
+                BreakdownRow("Adjustment", adjustmentContribution(result), colors, changed = baseline.appliedAdjustment != result.appliedAdjustment)
             outcome.carbEquivalent?.let { BreakdownRow("Carb equivalent", "$it g", colors) }
             Box(
                 Modifier
