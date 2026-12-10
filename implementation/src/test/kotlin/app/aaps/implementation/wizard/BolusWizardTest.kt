@@ -304,7 +304,7 @@ class BolusWizardTest : TestBaseWithProfile() {
 
     @Test
     fun `a positive adjustment applies on top of zero when active insulin exceeds the need`() {
-        // 60 mg/dL below target needs -0.8 U: no dose, and an 8 g carb equivalent.
+        // 60 mg/dL needs -0.8 U: no dose and an 8 g carb equivalent.
         val base = wizard(bgMgdl = 60.0, carbs = 0)
         val adjusted = wizard(bgMgdl = 60.0, carbs = 0, adjustment = 1.0)
 

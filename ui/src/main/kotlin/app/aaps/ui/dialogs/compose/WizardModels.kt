@@ -136,11 +136,7 @@ data class WizardResult(
     val cobAvailable: Boolean get() = cob != null
 }
 
-/**
- * Entry range of the adjustment, ±U. Only an input bound: the adjusted dose is capped by max bolus like any
- * other, and Review shows the cap, so tying the adjustment itself to max bolus would only stop the user from
- * reducing a dose that is already over it.
- */
+/** Input bound for the adjustment, ±U. Max bolus caps the resulting dose, not the adjustment. */
 const val ADJUSTMENT_ENTRY_MAX_U = 100.0
 
 /** True when [value] is a whole number of [step]s; decimal arithmetic, so 0.3 is three 0.1 steps. */
