@@ -1,4 +1,8 @@
-# AndroidAPS experimental fork
+# AndroidAPS experimental fork (legacy)
+
+> [!IMPORTANT]
+> Development has moved to [AndroidAPS-plus](https://github.com/Baz00k/AndroidAPS-plus), a new fork of
+> AndroidAPS 4.0. This repository gets only fixes for existing installs and will be archived.
 
 > [!WARNING]
 > This fork contains highly experimental insulin-dosing code that is not part of upstream AndroidAPS,
@@ -31,11 +35,6 @@ not match the changes above.
 ## Install
 
 See [Building the app](docs/building.md).
-
-## Project status
-
-As of October 2026, all modernization and new feature development is suspended and waiting for stable AndroidAPS 4.0 release.
-Current work is limited to bug fixes and YpsoPump driver improvements.
 
 ## Licence
 
